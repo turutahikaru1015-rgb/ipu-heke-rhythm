@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>イプヘケ リズム</title>
+<meta name="theme-color" content="#0f4c5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="イプヘケ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f4c5c,#0a2a33);--ink:#f6efe4;--soft:light-dark(#cfe3e3,#9fbcbf);--gourd:#c8955a;--ka:#f2b544;--pa:#e8505b;--panel:light-dark(#135a6c,#103a45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:560px;margin:0 auto;padding:12px 16px 16px}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1{font-size:28px;line-height:1.05;margin:0 0 2px;font-weight:900}
+.sub{margin:0 0 8px;color:var(--soft);font-size:15px}
+.stage{display:grid;grid-template-columns:auto auto;justify-content:center;gap:18px;align-items:center;margin:4px 0 0}
+svg#ipu{width:100px;height:auto;display:block}
+.g{transition:filter .08s, transform .08s;transform-box:fill-box;transform-origin:center}
+.g.on{filter:brightness(1.35) drop-shadow(0 0 10px currentColor)}
+#top{color:var(--pa)}#bot{color:var(--ka)}
+.now{font-size:48px;font-weight:900;line-height:1;min-height:48px}
+.now.ka{color:var(--ka)}.now.pa{color:var(--pa)}.now.ta{color:#f6c9a8}
+.legend{font-size:14px;line-height:1.45;color:var(--soft);margin-top:6px}
+.legend u{text-decoration:none;font-weight:700;color:#f6c9a8}.legend b{color:var(--ka)}.legend i{font-style:normal;font-weight:700;color:var(--pa)}
+</style>
+<h1>イプヘケ リズム</h1>
+<div class="stage">
+<svg id="ipu" viewBox="0 0 120 200" aria-hidden="true">
+ <g id="top" class="g"><ellipse cx="60" cy="58" rx="38" ry="40" fill="var(--gourd)"/><ellipse cx="48" cy="44" rx="10" ry="14" fill="#fff" opacity=".18"/></g>
+ <rect x="44" y="92" width="32" height="16" rx="6" fill="#8a5a2b"/>
+ <g id="bot" class="g"><ellipse cx="60" cy="146" rx="52" ry="48" fill="var(--gourd)"/><ellipse cx="42" cy="128" rx="12" ry="18" fill="#fff" opacity=".18"/></g>
+ <ellipse cx="60" cy="58" rx="14" ry="4" fill="#5e3b1a" opacity=".6"/>
+</svg>
+<div>
+ <div id="now" class="now">—</div>
+ <div class="legend"><b>ka</b>：床に打つ低い音<br><i>pā</i>：手のひらで側面<br><u>ta</u>：指の腹（タカ）</div>
+</div>
+</div>
+
+<style>
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.st{min-width:44px;height:30px;padding:0 8px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:var(--panel);color:var(--soft);border:2px solid transparent}
+.st.ka{color:var(--ka)}.st.pa{color:var(--pa)}.st.ta{color:#f6c9a8}.st.r{opacity:.5}
+.st.cur{border-color:var(--ink);background:rgba(255,255,255,.14)}
+</style>
+<div id="steps" class="steps" aria-label="リズムのならび"></div>
+
+<style>
+.panel{background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
+label{font-weight:700;font-size:15px;display:block;margin-bottom:4px}
+input[type=text]{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--ka);outline-offset:2px}
+.hint{font-size:13px;color:var(--soft);margin-top:6px}
+.bpmrow{display:flex;align-items:center;gap:10px}
+.bpmrow input[type=range]{flex:1;accent-color:var(--ka);height:44px}
+.bpm{font-size:28px;font-weight:900;min-width:3ch;text-align:right}
+.sm{width:44px;height:44px;border-radius:50%;border:0;font:inherit;font-size:22px;font-weight:900;background:rgba(0,0,0,.25);color:var(--ink)}
+#play{width:100%;height:60px;border:0;border-radius:30px;font:inherit;font-size:22px;font-weight:900;background:var(--pa);color:#fff;cursor:pointer}
+#play.on{background:var(--ink);color:var(--bg)}
+</style>
+<style>
+.pre{display:flex;flex-wrap:wrap;gap:8px}
+.pre button{height:44px;padding:0 18px;border-radius:22px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.pre button.sel{background:var(--ka);border-color:var(--ka);color:#2b1a05}
+.bhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+#tp{gap:6px}#tp button{padding:0 11px;font-size:15px}.bhead label{margin:0}
+.pre button.wait{background:transparent;border-style:dashed;border-color:var(--ka);color:var(--ka)}
+.pre button.wait::after{content:'（次から）';font-size:13px;margin-left:4px}
+.rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}.rhead label{margin:0}
+#edt{background:none;border:0;color:var(--soft);font:inherit;font-size:14px;min-height:44px;padding:0 2px;cursor:pointer}
+</style>
+<div class="panel">
+ <div>
+  <div class="rhead"><label>リズムを選ぶ</label><button type="button" id="edt" aria-expanded="false" aria-controls="edit">並びを自分で書きかえる ▾</button></div>
+  <div class="pre" id="pre"></div>
+ </div>
+ <div id="edit" hidden>
+  <input id="pat" type="text" value="ka - pā - pā - - -" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="hint">ka・pā・ta をスペースで区切って入力。「-」は休み。1つ＝4分の1拍（4つで1拍）。</div>
+ </div>
+ <button id="play">▶ スタート</button>
+ <div>
+  <div class="bhead"><label for="bpm">テンポ（BPM）</label><span class="pre" id="tp"><button type="button" data-v="110">ふつう</button><button type="button" data-v="130">早め</button><button type="button" data-v="80">遅め</button></span></div>
+  <div class="bpmrow">
+   <button class="sm" id="dn" aria-label="テンポを下げる">−</button>
+   <input id="bpm" type="range" min="40" max="200" value="110">
+   <button class="sm" id="up" aria-label="テンポを上げる">＋</button>
+   <span class="bpm" id="bv">110</span>
+  </div>
+ </div>
+</div>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pat=$('pat'),bpm=$('bpm'),bv=$('bv'),play=$('play'),stepsEl=$('steps'),now=$('now');
+const top=$('top'),bot=$('bot');
+let seq=[],ctx=null,timer=null,next=0,idx=0,running=false,pending=null;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+$('edt').addEventListener('click',()=>{const e=$('edit'),b=$('edt');e.hidden=!e.hidden;b.setAttribute('aria-expanded',String(!e.hidden));b.textContent='並びを自分で書きかえる '+(e.hidden?'▾':'▴')});
+const presets=[
+ {name:'ka pā',pat:'ta - ta - ka - - -'},
+ {name:'kāhela',pat:'ka - pā - pā - - -'},
+ {name:'kūkū kāhela',pat:'ka - ta ta ka - ta ta ka - pā - pā - - -'}
+];
+const preEl=$('pre');
+preEl.innerHTML=presets.map((p,i)=>`<button type="button" data-i="${i}">${p.name}</button>`).join('');
+function markPre(){for(const b of preEl.children){const m=toks(presets[+b.dataset.i].pat).join(' ')===toks(pat.value).join(' ');b.classList.toggle('sel',m&&!pending);b.classList.toggle('wait',m&&!!pending)}}
+preEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pat.value=presets[+b.dataset.i].pat;parse();store.set('ipu-pat4',pat.value)});
+const sp=store.get('ipu-pat4'),sb=store.get('ipu-bpm');
+if(sp)pat.value=sp;if(sb)bpm.value=sb;bv.textContent=bpm.value;
+
+const LBL={ka:'ka',pa:'pā',ta:'ta'};
+const toks=str=>str.toLowerCase().split(/[\s,・、/]+/).filter(Boolean).map(t=>t.startsWith('k')?'ka':t.startsWith('p')?'pa':t.startsWith('t')?'ta':'-');
+function render(q){stepsEl.innerHTML=q.map((s,i)=>`<div class="st ${s==='-'?'r':s}" data-i="${i}">${s==='-'?'・':LBL[s]}</div>`).join('')}
+// 再生中に変えたときは、今のリズムをひと回り打ち切ってから頭から切り替える
+function parse(){
+  let q=pat.value.toLowerCase().split(/[\s,・、/]+/).filter(Boolean).map(t=>t.startsWith('k')?'ka':t.startsWith('p')?'pa':t.startsWith('t')?'ta':'-');
+  if(!q.length)q=['-'];
+  if(running){pending=q}else{pending=null;seq=q;idx=0;render(q)}
+  markPre();
+}
+parse();
+pat.addEventListener('input',()=>{parse();store.set('ipu-pat4',pat.value)});
+const tp=$('tp');
+function markB(){for(const b of tp.children)b.classList.toggle('sel',+bpm.value===+b.dataset.v)}
+function setB(v){bpm.value=Math.max(40,Math.min(200,v));bv.textContent=bpm.value;store.set('ipu-bpm',bpm.value);markB()}
+markB();
+tp.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setB(+b.dataset.v)});
+bpm.addEventListener('input',()=>setB(+bpm.value));
+$('dn').addEventListener('click',()=>setB(+bpm.value-1));
+$('up').addEventListener('click',()=>setB(+bpm.value+1));
+
+let noise=null;
+function noiseBuf(){const b=ctx.createBuffer(1,ctx.sampleRate*1,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+// 音のパーツ：tone=音程のある響き、nz=ノイズ（たたいた瞬間・空洞の鳴り）
+// 響き（広い空間）：減衰するノイズでホールの残響を作る
+const irs={};
+function room(sec){
+  if(irs[sec])return irs[sec];
+  const len=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++){const x=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-x,3)*Math.min(1,i/(ctx.sampleRate*0.01))}}
+  const cv=ctx.createConvolver();cv.buffer=b;cv.connect(ctx.destination);return irs[sec]=cv;
+}
+function out(v,rv){v.connect(ctx.destination);if(rv){const s=ctx.createGain();s.gain.value=rv.amt;v.connect(s).connect(room(rv.sec))}}
+function tone(t,{type='sine',f0,f1,glide=0.1,gain,dec,rv}){
+  const o=ctx.createOscillator(),v=ctx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+glide);
+  v.gain.setValueAtTime(0.0001,t);v.gain.exponentialRampToValueAtTime(gain,t+0.004);v.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+  o.connect(v);out(v,rv);o.start(t);o.stop(t+dec+0.05);
+}
+function nz(t,{ft='bandpass',f,q=1,gain,dec,rv}){
+  const n=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),v=ctx.createGain();
+  n.buffer=noise;fl.type=ft;fl.frequency.value=f;fl.Q.value=q;
+  v.gain.setValueAtTime(gain,t);v.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+  n.connect(fl).connect(v);out(v,rv);n.start(t);n.stop(t+dec+0.05);
+}
+const voices={
+ ka:(t,g)=>{tone(t,{f0:140,f1:55,glide:.18,gain:.9*g,dec:.45});nz(t,{ft:'lowpass',f:600,gain:.35*g,dec:.06})},
+ pa:(t,g)=>{nz(t,{f:1400,q:1.2,gain:.9*g,dec:.09});tone(t,{type:'triangle',f0:320,f1:220,glide:.08,gain:.35*g,dec:.12})},
+ ta:(t,g)=>{nz(t,{f:700,q:2,gain:.45*g,dec:.05});tone(t,{f0:240,f1:160,glide:.06,gain:.25*g,dec:.08})},
+};
+function hit(s,t,g){const v=voices[s];if(v)v(t,g)}
+async function ensure(){
+  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();noise=noiseBuf()}
+  await ctx.resume();
+}
+
+function show(i,s){
+  for(const e of stepsEl.children)e.classList.toggle('cur',+e.dataset.i===i);
+  now.textContent=s==='-'?'・':LBL[s];now.className='now '+(s==='-'?'':s);
+  const el=s==='ka'?bot:(s==='pa'||s==='ta')?top:null;
+  if(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),110)}
+}
+function tick(){
+  while(next<ctx.currentTime+0.12){
+    const d=Math.max(0,(next-ctx.currentTime)*1000);
+    if(idx===0&&pending){const q=pending;pending=null;seq=q;setTimeout(()=>{render(q);markPre()},d)}
+    const i=idx%seq.length,s=seq[i],g=0.8;
+    hit(s,next,g);
+    setTimeout(()=>{if(running)show(i,s)},d);
+    next+=15/(+bpm.value);idx=(i+1)%seq.length;
+  }
+}
+play.addEventListener('click',async()=>{
+  try{
+    await ensure();
+  }catch(e){now.textContent='音が出せません';return}
+  running=!running;
+  if(running){idx=0;next=ctx.currentTime+0.06;timer=setInterval(tick,25);tick();play.textContent='■ ストップ';play.classList.add('on')}
+  else{clearInterval(timer);if(pending){seq=pending;pending=null;render(seq);markPre()}play.textContent='▶ スタート';play.classList.remove('on');now.textContent='—';now.className='now';for(const e of stepsEl.children)e.classList.remove('cur')}
+});
+}
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
