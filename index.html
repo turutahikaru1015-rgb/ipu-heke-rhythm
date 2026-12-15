@@ -34,6 +34,13 @@ html.fit,html.fit body{height:100%;overflow:hidden}
 html.fit main{transform-origin:top center}
 html.fill main{display:flex;flex-direction:column;justify-content:space-evenly}
 html.fill .steps{margin:0}
+/* 横画面：左にイプとリズムの並び、右に操作パネル */
+@media (orientation:landscape) and (min-width:600px){
+main{max-width:1000px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-content:center}
+.top,.stage,.steps{grid-column:1}
+.panel{grid-column:2;grid-row:1/span 3;align-self:center}
+html.fill main{display:grid;align-content:space-evenly}
+}
 .sub{margin:0 0 8px;color:var(--soft);font-size:15px}
 .stage{display:grid;grid-template-columns:auto auto;justify-content:center;gap:18px;align-items:center;margin:4px 0 0}
 svg#ipu{width:var(--gw,100px);height:auto;display:block}
