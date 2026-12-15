@@ -32,9 +32,11 @@ h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
 #fit.sel{background:var(--ka);border-color:var(--ka);color:#2b1a05}
 html.fit,html.fit body{height:100%;overflow:hidden}
 html.fit main{transform-origin:top center}
+html.fill main{display:flex;flex-direction:column;justify-content:space-evenly}
+html.fill .steps{margin:0}
 .sub{margin:0 0 8px;color:var(--soft);font-size:15px}
 .stage{display:grid;grid-template-columns:auto auto;justify-content:center;gap:18px;align-items:center;margin:4px 0 0}
-svg#ipu{width:100px;height:auto;display:block}
+svg#ipu{width:var(--gw,100px);height:auto;display:block}
 .g{transition:filter .08s, transform .08s;transform-box:fill-box;transform-origin:center}
 .g.on{filter:brightness(1.35) drop-shadow(0 0 10px currentColor)}
 #top{color:var(--pa)}#bot{color:var(--ka)}
@@ -66,7 +68,7 @@ svg#ipu{width:100px;height:auto;display:block}
 <div id="steps" class="steps" aria-label="リズムのならび"></div>
 
 <style>
-.panel{background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;gap:10px}
+.panel{background:var(--panel);border-radius:16px;padding:12px 14px;display:grid;gap:var(--pg,10px)}
 label{font-weight:700;font-size:15px;display:block;margin-bottom:4px}
 input[type=text]{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:var(--ink)}
 input:focus-visible,button:focus-visible{outline:3px solid var(--ka);outline-offset:2px}
@@ -119,7 +121,7 @@ const pat=$('pat'),bpm=$('bpm'),bv=$('bv'),play=$('play'),stepsEl=$('steps'),now
 const top=$('top'),bot=$('bot');
 let seq=[],ctx=null,timer=null,next=0,idx=0,running=false,pending=null;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-$('edt').addEventListener('click',()=>{const e=$('edit'),b=$('edt');e.hidden=!e.hidden;b.setAttribute('aria-expanded',String(!e.hidden));b.textContent='並びを自分で書きかえる '+(e.hidden?'▾':'▴')});
+$('edt').addEventListener('click',()=>{const e=$('edit'),b=$('edt');e.hidden=!e.hidden;b.setAttribute('aria-expanded',String(!e.hidden));b.textContent='並びを自分で書きかえる '+(e.hidden?'▾':'▴');if(fitReady)applyFit()});
 const presets=[
  {name:'ka pā',pat:'ta - ta - ka - - -'},
  {name:'kāhela',pat:'ka - pā - pā - - -'},
@@ -134,7 +136,8 @@ if(sp)pat.value=sp;if(sb)bpm.value=sb;bv.textContent=bpm.value;
 
 const LBL={ka:'ka',pa:'pā',ta:'ta'};
 const toks=str=>str.toLowerCase().split(/[\s,・、/]+/).filter(Boolean).map(t=>t.startsWith('k')?'ka':t.startsWith('p')?'pa':t.startsWith('t')?'ta':'-');
-function render(q){stepsEl.innerHTML=q.map((s,i)=>`<div class="st ${s==='-'?'r':s}" data-i="${i}">${s==='-'?'・':LBL[s]}</div>`).join('')}
+var fitReady=false;
+function render(q){stepsEl.innerHTML=q.map((s,i)=>`<div class="st ${s==='-'?'r':s}" data-i="${i}">${s==='-'?'・':LBL[s]}</div>`).join('');if(fitReady)applyFit()}
 // 再生中に変えたときは、今のリズムをひと回り打ち切ってから頭から切り替える
 function parse(){
   let q=pat.value.toLowerCase().split(/[\s,・、/]+/).filter(Boolean).map(t=>t.startsWith('k')?'ka':t.startsWith('p')?'pa':t.startsWith('t')?'ta':'-');
@@ -195,20 +198,31 @@ function show(i,s){
   if(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),110)}
 }
 
-// 画面に合わせる：アプリ全体を画面の高さ（と幅）に合わせて縮小・拡大する
-const fitBtn=$('fit'),mainEl=document.querySelector('main');
+// 画面に合わせる：画面より大きければ縮小、縦に余裕があればイプの絵と間隔を広げて縦いっぱいに配置する
+const fitBtn=$('fit'),mainEl=document.querySelector('main'),root=document.documentElement;
 let fitOn=store.get('ipu-fit')==='1';
 function applyFit(){
-  document.documentElement.classList.toggle('fit',fitOn);
+  root.classList.toggle('fit',fitOn);
   fitBtn.classList.toggle('sel',fitOn);fitBtn.setAttribute('aria-pressed',String(fitOn));
-  if(!fitOn){mainEl.style.transform='';return}
-  const h=mainEl.offsetHeight,w=mainEl.offsetWidth;
-  let k=Math.min(innerHeight/h,innerWidth/w,1.6);
-  mainEl.style.transform=`scale(${k})`;
+  // いったん元の大きさに戻して測る
+  root.classList.remove('fill');mainEl.style.transform='';mainEl.style.minHeight='';
+  root.style.removeProperty('--gw');root.style.removeProperty('--pg');
+  if(!fitOn)return;
+  const H=innerHeight,h=mainEl.offsetHeight;
+  if(h>H){mainEl.style.transform=`scale(${H/h})`;return}
+  let spare=H-h;
+  // 余りの約4割でイプの絵を大きく（絵は幅の2倍の高さ）
+  const gw=Math.min(100+spare*0.2,190);
+  root.style.setProperty('--gw',gw+'px');spare-=(gw-100)*2;
+  // 枠の中の行間を少し広げる（4か所）
+  const add=Math.max(0,Math.min(spare*0.4/4,14));
+  root.style.setProperty('--pg',(10+add)+'px');
+  // 残りは各ブロックの間に均等に配る
+  root.classList.add('fill');mainEl.style.minHeight=H+'px';
 }
+fitReady=true;
 fitBtn.addEventListener('click',()=>{fitOn=!fitOn;store.set('ipu-fit',fitOn?'1':'0');applyFit()});
 addEventListener('resize',applyFit);
-const fitRO=new ResizeObserver(()=>{if(fitOn)applyFit()});fitRO.observe(mainEl);
 applyFit();
 function tick(){
   while(next<ctx.currentTime+0.12){
