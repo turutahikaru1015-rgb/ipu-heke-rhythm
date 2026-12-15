@@ -161,9 +161,12 @@ html.mkopen,html.mkopen body{overflow:hidden}
 .cell.hold{opacity:.45}
 .cell.cur{border-color:var(--ink)}
 .cell.play{border-color:var(--ink);background:rgba(255,255,255,.14);opacity:1}
+#mkPre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#mkPre .chip{width:100%;padding:0 6px}
 .snd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .snd button{height:56px;border-radius:14px;border:0;font:inherit;font-weight:900;font-size:20px;cursor:pointer;background:var(--panel);color:var(--ink)}
-.snd .ka{color:var(--ka)}.snd .pa{color:var(--pa)}.snd .ta{color:#f6c9a8}
+.snd .ka{color:var(--ka)}
+#mkPre button{font-size:16px;font-weight:700}.snd .pa{color:var(--pa)}.snd .ta{color:#f6c9a8}
 .mfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .mfoot button{min-height:48px;border-radius:24px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--ink)}
 #mkTry{background:var(--pa);border-color:var(--pa);color:#fff}
@@ -176,6 +179,7 @@ html.mkopen,html.mkopen body{overflow:hidden}
   <div class="mrow"><b>音の長さ</b><span class="mrow" id="mkDur"></span></div>
   <div class="beats" id="mkGrid"></div>
   <p class="mhint">音のボタンを押すと、枠のところから順に入ります。マスを押すと、そこから書きかえられます。</p>
+  <div class="snd" id="mkPre" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
   <div class="snd" id="mkSnd"><button type="button" class="ka" data-v="ka">ka</button><button type="button" class="pa" data-v="pa">pā</button><button type="button" class="ta" data-v="ta">ta</button><button type="button" data-v="-">・</button></div>
   <div class="mfoot" style="grid-template-columns:1fr 1fr 1.5fr"><button type="button" id="mkUndo">1つ戻す</button><button type="button" id="mkClear">全部消す</button><button type="button" id="mkUse">このリズムを使う</button></div>
   <div class="mfoot" style="grid-template-columns:1fr"><button type="button" id="mkTry">▶ 試す</button></div>
@@ -263,10 +267,36 @@ const voices={
  ta:(t,g)=>{nz(t,{f:700,q:2,gain:.45*g,dec:.05});tone(t,{f0:240,f1:160,glide:.06,gain:.25*g,dec:.08})},
 };
 function hit(s,t,g){const v=voices[s];if(v)v(t,g)}
+// iPhone のマナーモードでも鳴らす：音の種類を「再生」にし、無音の音声を流しておく
+let silentEl=null;
+function silentWav(){
+  const sr=8000,n=sr,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+function unmuteIOS(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{
+    if(!silentEl){silentEl=document.createElement('audio');silentEl.src=silentWav();silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=0.01}
+    const pr=silentEl.play();if(pr&&pr.catch)pr.catch(()=>{});
+  }catch(e){}
+}
 async function ensure(){
+  unmuteIOS();
   if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();noise=noiseBuf()}
   await ctx.resume();
 }
+// 再生中は画面を消さない
+let wakeLock=null;
+async function keepAwake(on){
+  try{
+    if(on&&!wakeLock&&navigator.wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}
+    if(!on&&wakeLock){await wakeLock.release();wakeLock=null}
+  }catch(e){wakeLock=null}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)keepAwake(true)});
 
 function show(i,s){
   for(const e of stepsEl.children)e.classList.toggle('cur',+e.dataset.i===i);
@@ -305,24 +335,39 @@ function openMaker(){
   const t=toks(pat.value);
   mkBeats=LENS.find(b=>b*4>=t.length)||8;
   mkSlots=Array(mkBeats*4).fill('-');t.forEach((v,i)=>{if(i<mkSlots.length)mkSlots[i]=v});
-  mkCur=Math.min(t.length,mkSlots.length-1);mkHist=[];
+  mkCur=Math.min(t.length,mkSlots.length);mkHist=[];
   mkDelAsk=-1;renderSaved();mkRender();mk.hidden=false;mk.scrollTop=0;document.documentElement.classList.add('mkopen');
 }
 function closeMaker(){mk.hidden=true;document.documentElement.classList.remove('mkopen');mkTimers.forEach(clearTimeout);mkTimers=[]}
-$('mkLen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkBeats=+b.dataset.b;const n=mkBeats*4;mkSlots=mkSlots.slice(0,n);while(mkSlots.length<n)mkSlots.push('-');mkCur=Math.min(mkCur,n-1);mkRender()});
+$('mkLen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkBeats=+b.dataset.b;const n=mkBeats*4;mkSlots=mkSlots.slice(0,n);while(mkSlots.length<n)mkSlots.push('-');mkCur=Math.min(mkCur,n);mkRender()});
 $('mkDur').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkDur=+b.dataset.n;mkRender()});
 mkGrid.addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;mkCur=+b.dataset.i;mkRender()});
 $('mkSnd').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b||mkCur>=mkSlots.length)return;
+  const b=e.target.closest('button');if(!b)return;
+  // 最後まで埋まっていたら、全体の長さを1段階伸ばす
+  if(mkCur+mkDur>mkSlots.length){const nb=LENS.find(x=>x*4>=mkCur+mkDur);if(nb){mkBeats=nb;while(mkSlots.length<nb*4)mkSlots.push('-')}}
+  if(mkCur>=mkSlots.length){$('mkMsg').textContent='8拍がいっぱいです。';return}
   const v=b.dataset.v,n=Math.min(mkDur,mkSlots.length-mkCur);
   mkHist.push({at:mkCur,prev:mkSlots.slice(mkCur,mkCur+n)});
   for(let k=0;k<n;k++)mkSlots[mkCur+k]=k===0?v:(v==='-'?'-':'~');
-  mkCur=Math.min(mkCur+n,mkSlots.length);
-  if(mkCur>=mkSlots.length)mkCur=mkSlots.length-1;
+  mkCur=mkCur+n;
   mkRender();
   if(v!=='-'){try{await ensure();hit(v,ctx.currentTime+0.02,0.8)}catch(err){}}
 });
-$('mkUndo').addEventListener('click',()=>{const h=mkHist.pop();if(!h)return;h.prev.forEach((v,k)=>mkSlots[h.at+k]=v);mkCur=h.at;mkRender()});
+$('mkUndo').addEventListener('click',()=>{const h=mkHist.pop();if(!h)return;if(h.snap){mkSlots=h.snap;mkBeats=h.beats;mkCur=h.cur;mkRender();return}h.prev.forEach((v,k)=>mkSlots[h.at+k]=v);mkCur=h.at;mkRender()});
+// 決まったリズムを、枠の位置からまるごと足す（足りなければ全体の長さを伸ばす）
+$('mkPre').innerHTML=presets.map((q,i)=>`<button type="button" data-i="${i}">${q.name}</button>`).join('');
+$('mkPre').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const t=toks(presets[+b.dataset.i].pat),need=mkCur+t.length;
+  mkHist.push({snap:mkSlots.slice(),beats:mkBeats,cur:mkCur});
+  if(need>mkSlots.length){mkBeats=LENS.find(x=>x*4>=need)||8;while(mkSlots.length<mkBeats*4)mkSlots.push('-')}
+  const n=Math.min(t.length,mkSlots.length-mkCur);
+  for(let k=0;k<n;k++)mkSlots[mkCur+k]=t[k];
+  mkCur=mkCur+n;
+  mkRender();
+  if(n<t.length)$('mkMsg').textContent='8拍に入りきらない分は入りませんでした。';
+});
 $('mkClear').addEventListener('click',()=>{mkSlots=mkSlots.map(()=>'-');mkCur=0;mkHist=[];mkRender()});
 // 試す：1回だけ鳴らし、今鳴っている位置のマスを光らせる
 let mkTimers=[];
@@ -416,7 +461,7 @@ function tick(){
 }
 function beginEnding(){ending=true;showLeft()}
 function stopNow(){
-  running=false;ending=false;finishing=false;endAt=null;
+  running=false;ending=false;finishing=false;endAt=null;keepAwake(false);try{silentEl&&silentEl.pause()}catch(e){}
   clearInterval(timer);clearInterval(clock);
   if(pending){seq=pending;pending=null;render(seq);markPre()}
   play.classList.remove('on');
@@ -434,7 +479,7 @@ function showLeft(){
 play.addEventListener('click',async()=>{
   try{await ensure()}catch(e){now.textContent='音が出せません';return}
   if(!running){
-    running=true;ending=false;finishing=false;idx=0;next=ctx.currentTime+0.06;
+    running=true;ending=false;finishing=false;idx=0;next=ctx.currentTime+0.06;keepAwake(true);
     endAt=timerSec?next+timerSec:null;
     timer=setInterval(tick,25);tick();
     clock=setInterval(showLeft,250);showLeft();
