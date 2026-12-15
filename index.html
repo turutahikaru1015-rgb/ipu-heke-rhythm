@@ -96,7 +96,21 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ka);outline-off
 .pre button{height:44px;padding:0 18px;border-radius:22px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer}
 .pre button.sel{background:var(--ka);border-color:var(--ka);color:#2b1a05}
 .bhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
-#tp{gap:6px}#tp button{padding:0 11px;font-size:15px}.bhead label{margin:0}
+#tp,#tm{gap:6px}#tp button,#tm button{padding:0 11px;font-size:15px}
+#play{font-variant-numeric:tabular-nums}.bhead label{margin:0}
+.tcus{display:flex;align-items:center;gap:3px}
+.tcus[hidden]{display:none}
+.tcus input{width:46px;text-align:center;font:inherit;font-size:16px;padding:8px 2px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:var(--ink);min-height:44px}
+.tcus span{font-weight:700;font-size:14px;margin-right:3px}
+.pre button.mine{border-style:dashed}
+.msave{display:flex;gap:8px}
+.msave input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:var(--ink);min-height:44px}
+.mlist{display:grid;gap:6px}
+.mitem{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:6px 8px 6px 12px}
+.mitem span{flex:1;font-weight:700;overflow-wrap:anywhere}
+.mitem button{min-height:40px;padding:0 12px;border-radius:20px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.mitem button.del{border-color:transparent;color:var(--pa)}
+.mitem button.yes{background:var(--pa);border-color:var(--pa);color:#fff}
 .pre button.wait{background:transparent;border-style:dashed;border-color:var(--ka);color:var(--ka)}
 .pre button.wait::after{content:'（次から）';font-size:13px;margin-left:4px}
 .rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}.rhead label{margin:0}
@@ -104,7 +118,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ka);outline-off
 </style>
 <div class="panel">
  <div>
-  <div class="rhead"><label>リズムを選ぶ</label><button type="button" id="edt" aria-expanded="false" aria-controls="edit">並びを自分で書きかえる ▾</button></div>
+  <div class="rhead"><label>リズム</label><button type="button" id="edt">リズムを作る ▸</button></div>
   <div class="pre" id="pre"></div>
  </div>
  <div id="edit" hidden>
@@ -121,9 +135,56 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--ka);outline-off
    <span class="bpm" id="bv">110</span>
   </div>
  </div>
+ <div>
+  <div class="bhead"><label>タイマー</label><span class="pre" id="tm"><button type="button" data-s="120">2分</button><button type="button" data-s="180">3分</button><button type="button" data-s="custom">自分で</button></span><span id="tcus" class="tcus" hidden><input id="tmin" type="number" inputmode="numeric" min="0" max="99" value="2" aria-label="分"><span>分</span><input id="tsec" type="number" inputmode="numeric" min="0" max="59" value="0" aria-label="秒"><span>秒</span></span></div>
+ </div>
 </div>
 
 </main>
+
+<style>
+#maker{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:auto;padding:12px 16px 20px}
+#maker[hidden]{display:none}
+html.mkopen,html.mkopen body{overflow:hidden}
+.mk{max-width:560px;margin:0 auto;display:grid;gap:12px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mhead h2{font-size:24px;margin:0;font-weight:900}
+.mrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mrow>b{font-size:15px;min-width:5.5em}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.chip.sel{background:var(--ka);border-color:var(--ka);color:#2b1a05}
+.beats{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:8px 12px}
+.beat{display:grid;grid-template-columns:2.4em repeat(4,minmax(0,1fr));gap:4px;align-items:center}
+.beat i{font-style:normal;font-size:12px;color:var(--soft)}
+.cell{height:40px;border-radius:8px;background:var(--panel);border:2px solid transparent;color:var(--soft);font:inherit;font-weight:700;font-size:15px;padding:0;cursor:pointer}
+.cell.ka{color:var(--ka)}.cell.pa{color:var(--pa)}.cell.ta{color:#f6c9a8}
+.cell.hold{opacity:.45}
+.cell.cur{border-color:var(--ink)}
+.cell.play{border-color:var(--ink);background:rgba(255,255,255,.14);opacity:1}
+.snd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.snd button{height:56px;border-radius:14px;border:0;font:inherit;font-weight:900;font-size:20px;cursor:pointer;background:var(--panel);color:var(--ink)}
+.snd .ka{color:var(--ka)}.snd .pa{color:var(--pa)}.snd .ta{color:#f6c9a8}
+.mfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mfoot button{min-height:48px;border-radius:24px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;border:2px solid rgba(255,255,255,.3);background:transparent;color:var(--ink)}
+#mkTry{background:var(--pa);border-color:var(--pa);color:#fff}
+.mhint{font-size:13px;color:var(--soft);margin:0}
+</style>
+<div id="maker" hidden role="dialog" aria-label="リズムを作る">
+ <div class="mk">
+  <div class="mhead"><h2>リズムを作る</h2><button type="button" class="chip" id="mkBack">もどる</button></div>
+  <div class="mrow"><b>全体の長さ</b><span class="mrow" id="mkLen"></span></div>
+  <div class="mrow"><b>音の長さ</b><span class="mrow" id="mkDur"></span></div>
+  <div class="beats" id="mkGrid"></div>
+  <p class="mhint">音のボタンを押すと、枠のところから順に入ります。マスを押すと、そこから書きかえられます。</p>
+  <div class="snd" id="mkSnd"><button type="button" class="ka" data-v="ka">ka</button><button type="button" class="pa" data-v="pa">pā</button><button type="button" class="ta" data-v="ta">ta</button><button type="button" data-v="-">・</button></div>
+  <div class="mfoot" style="grid-template-columns:1fr 1fr 1.5fr"><button type="button" id="mkUndo">1つ戻す</button><button type="button" id="mkClear">全部消す</button><button type="button" id="mkUse">このリズムを使う</button></div>
+  <div class="mfoot" style="grid-template-columns:1fr"><button type="button" id="mkTry">▶ 試す</button></div>
+  <div class="mrow"><b>保存する</b></div>
+  <div class="msave"><input id="mkName" type="text" maxlength="20" placeholder="名前（例：先生の新しいリズム）" aria-label="リズムの名前"><button type="button" class="chip" id="mkSave">保存</button></div>
+  <p class="mhint" id="mkMsg">保存するとメイン画面の「リズム」にボタンが増えます。保存はこの端末の中だけです。</p>
+  <div class="mlist" id="mkList"></div>
+ </div>
+</div>
 
 <script>
 {
@@ -132,16 +193,21 @@ const pat=$('pat'),bpm=$('bpm'),bv=$('bv'),play=$('play'),stepsEl=$('steps'),now
 const top=$('top'),bot=$('bot');
 let seq=[],ctx=null,timer=null,next=0,idx=0,running=false,pending=null;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-$('edt').addEventListener('click',()=>{const e=$('edit'),b=$('edt');e.hidden=!e.hidden;b.setAttribute('aria-expanded',String(!e.hidden));b.textContent='並びを自分で書きかえる '+(e.hidden?'▾':'▴');if(fitReady)applyFit()});
+$('edt').addEventListener('click',()=>openMaker());
 const presets=[
  {name:'ka pā',pat:'ta - ta - ka - - -'},
  {name:'kāhela',pat:'ka - pā - pā - - -'},
  {name:'kūkū kāhela',pat:'ka - ta ta ka - ta ta ka - pā - pā - - -'}
 ];
+// 保存したリズム（この端末の中だけに保存）
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let saved=[];try{saved=JSON.parse(store.get('ipu-saved')||'[]').filter(x=>x&&x.name&&x.pat)}catch(e){saved=[]}
+function saveList(){store.set('ipu-saved',JSON.stringify(saved))}
+const allPre=()=>presets.concat(saved);
 const preEl=$('pre');
-preEl.innerHTML=presets.map((p,i)=>`<button type="button" data-i="${i}">${p.name}</button>`).join('');
-function markPre(){for(const b of preEl.children){const m=toks(presets[+b.dataset.i].pat).join(' ')===toks(pat.value).join(' ');b.classList.toggle('sel',m&&!pending);b.classList.toggle('wait',m&&!!pending)}}
-preEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pat.value=presets[+b.dataset.i].pat;parse();store.set('ipu-pat4',pat.value)});
+function renderPre(){preEl.innerHTML=allPre().map((p,i)=>`<button type="button" data-i="${i}"${i>=presets.length?' class="mine"':''}>${esc(p.name)}</button>`).join('');markPre()}
+function markPre(){const L=allPre();for(const b of preEl.children){const q=L[+b.dataset.i];if(!q)continue;const m=toks(q.pat).join(' ')===toks(pat.value).join(' ');b.classList.toggle('sel',m&&!pending);b.classList.toggle('wait',m&&!!pending)}}
+preEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=allPre()[+b.dataset.i];if(!q)return;pat.value=q.pat;parse();store.set('ipu-pat4',pat.value)});
 const sp=store.get('ipu-pat4'),sb=store.get('ipu-bpm');
 if(sp)pat.value=sp;if(sb)bpm.value=sb;bv.textContent=bpm.value;
 
@@ -209,6 +275,97 @@ function show(i,s){
   if(el){const h=$(el.id+'H');el.classList.add('on');h.classList.add('on');setTimeout(()=>{el.classList.remove('on');h.classList.remove('on')},160)}
 }
 
+
+// リズムを作る画面：全体の長さ（拍）と音の長さを選び、音のボタンで並べる。1マス＝4分の1拍
+const mk=$('maker'),mkGrid=$('mkGrid');
+const LENS=[2,4,8],DURS=[{l:'1拍',n:4},{l:'半拍',n:2},{l:'4分の1拍',n:1}];
+let mkBeats=4,mkDur=2,mkSlots=[],mkCur=0,mkHist=[];
+$('mkLen').innerHTML=LENS.map(b=>`<button type="button" class="chip" data-b="${b}">${b}拍</button>`).join('');
+$('mkDur').innerHTML=DURS.map(d=>`<button type="button" class="chip" data-n="${d.n}">${d.l}</button>`).join('');
+function mkRender(){
+  for(const c of $('mkLen').children)c.classList.toggle('sel',+c.dataset.b===mkBeats);
+  for(const c of $('mkDur').children)c.classList.toggle('sel',+c.dataset.n===mkDur);
+  mkGrid.style.setProperty('--cols',mkBeats>=4?2:1);
+  // 音が鳴っているマスの続き（のばし）を薄く表示する
+  let last=null,html='';
+  for(let b=0;b<mkBeats;b++){
+    html+=`<div class="beat"><i>${b+1}拍目</i>`;
+    for(let k=0;k<4;k++){
+      const i=b*4+k,v=mkSlots[i],isStart=v&&v!=='-'&&v!=='~';
+      if(isStart)last=v;else if(v!=='~')last=null;
+      const cls=isStart?v:(v==='~'&&last?last+' hold':'');
+      const txt=isStart?LBL[v]:(v==='~'?'':'・');
+      html+=`<button type="button" class="cell ${cls}${i===mkCur?' cur':''}" data-i="${i}" aria-label="${b+1}拍目の${k+1}つ目">${txt}</button>`;
+    }
+    html+='</div>';
+  }
+  mkGrid.innerHTML=html;
+}
+function openMaker(){
+  const t=toks(pat.value);
+  mkBeats=LENS.find(b=>b*4>=t.length)||8;
+  mkSlots=Array(mkBeats*4).fill('-');t.forEach((v,i)=>{if(i<mkSlots.length)mkSlots[i]=v});
+  mkCur=Math.min(t.length,mkSlots.length-1);mkHist=[];
+  mkDelAsk=-1;renderSaved();mkRender();mk.hidden=false;mk.scrollTop=0;document.documentElement.classList.add('mkopen');
+}
+function closeMaker(){mk.hidden=true;document.documentElement.classList.remove('mkopen');mkTimers.forEach(clearTimeout);mkTimers=[]}
+$('mkLen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkBeats=+b.dataset.b;const n=mkBeats*4;mkSlots=mkSlots.slice(0,n);while(mkSlots.length<n)mkSlots.push('-');mkCur=Math.min(mkCur,n-1);mkRender()});
+$('mkDur').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mkDur=+b.dataset.n;mkRender()});
+mkGrid.addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;mkCur=+b.dataset.i;mkRender()});
+$('mkSnd').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||mkCur>=mkSlots.length)return;
+  const v=b.dataset.v,n=Math.min(mkDur,mkSlots.length-mkCur);
+  mkHist.push({at:mkCur,prev:mkSlots.slice(mkCur,mkCur+n)});
+  for(let k=0;k<n;k++)mkSlots[mkCur+k]=k===0?v:(v==='-'?'-':'~');
+  mkCur=Math.min(mkCur+n,mkSlots.length);
+  if(mkCur>=mkSlots.length)mkCur=mkSlots.length-1;
+  mkRender();
+  if(v!=='-'){try{await ensure();hit(v,ctx.currentTime+0.02,0.8)}catch(err){}}
+});
+$('mkUndo').addEventListener('click',()=>{const h=mkHist.pop();if(!h)return;h.prev.forEach((v,k)=>mkSlots[h.at+k]=v);mkCur=h.at;mkRender()});
+$('mkClear').addEventListener('click',()=>{mkSlots=mkSlots.map(()=>'-');mkCur=0;mkHist=[];mkRender()});
+// 試す：1回だけ鳴らし、今鳴っている位置のマスを光らせる
+let mkTimers=[];
+function mkLight(cells){for(const c of mkGrid.querySelectorAll('.cell.play'))c.classList.remove('play');for(const i of cells)mkGrid.querySelector(`[data-i="${i}"]`)?.classList.add('play')}
+$('mkTry').addEventListener('click',async()=>{
+  try{await ensure()}catch(err){return}
+  mkTimers.forEach(clearTimeout);mkTimers=[];
+  const st=15/(+bpm.value),t0=ctx.currentTime+0.06,lag=(t0-ctx.currentTime)*1000;
+  // メイン画面と同じく、今の位置のマスを1つずつ順に光らせる
+  mkSlots.forEach((v,i)=>{
+    if(v!=='-'&&v!=='~')hit(v,t0+i*st,0.8);
+    mkTimers.push(setTimeout(()=>mkLight([i]),lag+i*st*1000));
+  });
+  mkTimers.push(setTimeout(()=>mkLight([]),lag+mkSlots.length*st*1000));
+});
+$('mkBack').addEventListener('click',closeMaker);
+$('mkUse').addEventListener('click',()=>{
+  pat.value=mkSlots.map(v=>v==='~'?'-':v==='pa'?'pā':v).join(' ');
+  parse();store.set('ipu-pat4',pat.value);closeMaker();
+});
+
+// 保存
+function mkPat(){return mkSlots.map(v=>v==='~'?'-':v==='pa'?'pā':v).join(' ')}
+const mkList=$('mkList');let mkDelAsk=-1;
+function renderSaved(){
+  mkList.innerHTML=saved.map((q,i)=>`<div class="mitem"><span>${esc(q.name)}</span><button type="button" data-a="load" data-i="${i}">呼び出す</button>${mkDelAsk===i?`<button type="button" class="yes" data-a="del" data-i="${i}">消す</button><button type="button" data-a="no" data-i="${i}">やめる</button>`:`<button type="button" class="del" data-a="ask" data-i="${i}">消す…</button>`}</div>`).join('');
+}
+$('mkSave').addEventListener('click',()=>{
+  if(!mkSlots.some(v=>v!=='-'&&v!=='~')){$('mkMsg').textContent='まだ音が入っていません。';return}
+  let name=$('mkName').value.trim()||('マイリズム'+(saved.length+1));
+  const at=saved.findIndex(q=>q.name===name),item={name,pat:mkPat()};
+  if(at>=0)saved[at]=item;else saved.push(item);
+  saveList();renderSaved();renderPre();
+  $('mkMsg').textContent=`「${name}」を${at>=0?'上書き':''}保存しました。`;
+});
+mkList.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
+  if(a==='load'){const t=toks(saved[i].pat);mkBeats=LENS.find(x=>x*4>=t.length)||8;mkSlots=Array(mkBeats*4).fill('-');t.forEach((v,k)=>{if(k<mkSlots.length)mkSlots[k]=v});mkCur=0;mkHist=[];$('mkName').value=saved[i].name;mkRender()}
+  else if(a==='ask'){mkDelAsk=i;renderSaved()}
+  else if(a==='no'){mkDelAsk=-1;renderSaved()}
+  else if(a==='del'){const n=saved[i].name;saved.splice(i,1);mkDelAsk=-1;saveList();renderSaved();renderPre();$('mkMsg').textContent=`「${n}」を消しました。`}
+});
+renderPre();
 // 画面に合わせる：画面より大きければ縮小、縦に余裕があればイプの絵と間隔を広げて縦いっぱいに配置する
 const fitBtn=$('fit'),mainEl=document.querySelector('main'),root=document.documentElement;
 let fitOn=store.get('ipu-fit')==='1';
@@ -235,9 +392,21 @@ fitReady=true;
 fitBtn.addEventListener('click',()=>{fitOn=!fitOn;store.set('ipu-fit',fitOn?'1':'0');applyFit()});
 addEventListener('resize',applyFit);
 applyFit();
+// 終わり方：ストップ（またはタイマー終了）のあと、今のリズムをひと回り打ち切ってから ka を0.42秒あけて2回（テンポに関係なく一定）
+let ending=false,finishing=false,endAt=null,timerSec=0,clock=null;
 function tick(){
-  while(next<ctx.currentTime+0.12){
+  while(!finishing&&next<ctx.currentTime+0.12){
     const d=Math.max(0,(next-ctx.currentTime)*1000);
+    if(!ending&&endAt!==null&&next>=endAt)beginEnding();
+    if(idx===0&&ending){
+      const half=0.42;
+      hit('ka',next,0.8);hit('ka',next+half,0.8);
+      const d2=d+half*1000;
+      setTimeout(()=>{if(running)show(-1,'ka')},d);
+      setTimeout(()=>{if(running)show(-1,'ka')},d2);
+      finishing=true;setTimeout(stopNow,d2+450);
+      break;
+    }
     if(idx===0&&pending){const q=pending;pending=null;seq=q;setTimeout(()=>{render(q);markPre()},d)}
     const i=idx%seq.length,s=seq[i],g=0.8;
     hit(s,next,g);
@@ -245,14 +414,52 @@ function tick(){
     next+=15/(+bpm.value);idx=(i+1)%seq.length;
   }
 }
+function beginEnding(){ending=true;showLeft()}
+function stopNow(){
+  running=false;ending=false;finishing=false;endAt=null;
+  clearInterval(timer);clearInterval(clock);
+  if(pending){seq=pending;pending=null;render(seq);markPre()}
+  play.classList.remove('on');
+  now.textContent='—';now.className='now';
+  for(const e of stepsEl.children)e.classList.remove('cur');
+  showLeft();
+}
+const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+// スタートボタンの文字：待機中は設定時間、再生中は残り時間
+function showLeft(){
+  if(!running)play.textContent='▶ スタート'+(timerSec?'（'+fmt(timerSec)+'）':'');
+  else if(ending)play.textContent='■ 終わります…';
+  else play.textContent='■ ストップ'+(endAt!==null?'　残り '+fmt(endAt-ctx.currentTime):'');
+}
 play.addEventListener('click',async()=>{
-  try{
-    await ensure();
-  }catch(e){now.textContent='音が出せません';return}
-  running=!running;
-  if(running){idx=0;next=ctx.currentTime+0.06;timer=setInterval(tick,25);tick();play.textContent='■ ストップ';play.classList.add('on')}
-  else{clearInterval(timer);if(pending){seq=pending;pending=null;render(seq);markPre()}play.textContent='▶ スタート';play.classList.remove('on');now.textContent='—';now.className='now';for(const e of stepsEl.children)e.classList.remove('cur')}
+  try{await ensure()}catch(e){now.textContent='音が出せません';return}
+  if(!running){
+    running=true;ending=false;finishing=false;idx=0;next=ctx.currentTime+0.06;
+    endAt=timerSec?next+timerSec:null;
+    timer=setInterval(tick,25);tick();
+    clock=setInterval(showLeft,250);showLeft();
+    play.classList.add('on');
+  }else if(!ending){beginEnding()}
+  else{stopNow()}
 });
+// タイマーの選択
+const tm=$('tm'),tcus=$('tcus'),tmin=$('tmin'),tsec=$('tsec');
+let tmode=store.get('ipu-tmode')||'';
+if(!['','120','180','custom'].includes(tmode))tmode='';
+try{const c=JSON.parse(store.get('ipu-tcus')||'null');if(c){tmin.value=c[0];tsec.value=c[1]}}catch(e){}
+function cusSec(){const m=Math.max(0,Math.min(99,parseInt(tmin.value)||0)),s=Math.max(0,Math.min(59,parseInt(tsec.value)||0));return m*60+s}
+function applyTimer(){
+  timerSec=tmode==='custom'?cusSec():(+tmode||0);
+  for(const b of tm.children)b.classList.toggle('sel',b.dataset.s===tmode);
+  tcus.hidden=tmode!=='custom';
+  store.set('ipu-tmode',tmode);store.set('ipu-tcus',JSON.stringify([tmin.value,tsec.value]));
+  if(!running)showLeft();
+  if(fitReady)applyFit();
+}
+tm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tmode=(tmode===b.dataset.s)?'':b.dataset.s;applyTimer()});
+tmin.addEventListener('input',applyTimer);tsec.addEventListener('input',applyTimer);
+applyTimer();
+
 }
 </script>
 <script>
