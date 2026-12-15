@@ -44,8 +44,9 @@ html.fill main{display:grid;align-content:space-evenly}
 .sub{margin:0 0 8px;color:var(--soft);font-size:15px}
 .stage{display:grid;grid-template-columns:auto auto;justify-content:center;gap:18px;align-items:center;margin:4px 0 0}
 svg#ipu{width:var(--gw,100px);height:auto;display:block}
-.g{transition:filter .08s, transform .08s;transform-box:fill-box;transform-origin:center}
-.g.on{filter:brightness(1.35) drop-shadow(0 0 10px currentColor)}
+.halo,.lit{opacity:0;transition:opacity .12s}
+.halo.on{opacity:.9}.g.on .lit{opacity:.3}
+svg#ipu{overflow:visible}
 #top{color:var(--pa)}#bot{color:var(--ka)}
 .now{font-size:48px;font-weight:900;line-height:1;min-height:48px}
 .now.ka{color:var(--ka)}.now.pa{color:var(--pa)}.now.ta{color:#f6c9a8}
@@ -55,9 +56,12 @@ svg#ipu{width:var(--gw,100px);height:auto;display:block}
 <div class="top"><h1>イプヘケ リズム</h1><button type="button" id="fit" aria-pressed="false">画面に合わせる</button></div>
 <div class="stage">
 <svg id="ipu" viewBox="0 0 120 200" aria-hidden="true">
- <g id="top" class="g"><ellipse cx="60" cy="58" rx="38" ry="40" fill="var(--gourd)"/><ellipse cx="48" cy="44" rx="10" ry="14" fill="#fff" opacity=".18"/></g>
+ <defs><filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+ <ellipse id="topH" class="halo" cx="60" cy="58" rx="46" ry="48" fill="#e8505b" filter="url(#blur)"/>
+ <ellipse id="botH" class="halo" cx="60" cy="146" rx="60" ry="56" fill="#f2b544" filter="url(#blur)"/>
+ <g id="top" class="g"><ellipse cx="60" cy="58" rx="38" ry="40" fill="#c8955a"/><ellipse cx="48" cy="44" rx="10" ry="14" fill="#fff" opacity=".18"/><ellipse class="lit" cx="60" cy="58" rx="38" ry="40" fill="#fff"/></g>
  <rect x="44" y="92" width="32" height="16" rx="6" fill="#8a5a2b"/>
- <g id="bot" class="g"><ellipse cx="60" cy="146" rx="52" ry="48" fill="var(--gourd)"/><ellipse cx="42" cy="128" rx="12" ry="18" fill="#fff" opacity=".18"/></g>
+ <g id="bot" class="g"><ellipse cx="60" cy="146" rx="52" ry="48" fill="#c8955a"/><ellipse cx="42" cy="128" rx="12" ry="18" fill="#fff" opacity=".18"/><ellipse class="lit" cx="60" cy="146" rx="52" ry="48" fill="#fff"/></g>
  <ellipse cx="60" cy="58" rx="14" ry="4" fill="#5e3b1a" opacity=".6"/>
 </svg>
 <div>
@@ -202,7 +206,7 @@ function show(i,s){
   for(const e of stepsEl.children)e.classList.toggle('cur',+e.dataset.i===i);
   now.textContent=s==='-'?'・':LBL[s];now.className='now '+(s==='-'?'':s);
   const el=s==='ka'?bot:(s==='pa'||s==='ta')?top:null;
-  if(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),110)}
+  if(el){const h=$(el.id+'H');el.classList.add('on');h.classList.add('on');setTimeout(()=>{el.classList.remove('on');h.classList.remove('on')},160)}
 }
 
 // 画面に合わせる：画面より大きければ縮小、縦に余裕があればイプの絵と間隔を広げて縦いっぱいに配置する
